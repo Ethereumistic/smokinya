@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "caravans",
+  "compatibility_date": "2025-09-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@tanstack/react-start/server-entry",
+  "routes": [
+    { "pattern": "caravans.echoray.io", "custom_domain": true }
+  ],
+  "observability": { "enabled": true },
+  "upload_source_maps": true
+}

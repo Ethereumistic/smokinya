@@ -1,0 +1,25 @@
+{
+  "name": "smokinya",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy",
+    "convex:codegen": "convex codegen",
+    "parking:dev": "npm --workspace parking run dev",
+    "parking:build": "npm --workspace parking run build",
+    "parking:deploy": "npm --workspace parking run deploy",
+    "caravans:dev": "npm --workspace caravans run dev",
+    "caravans:build": "npm --workspace caravans run build",
+    "caravans:deploy": "npm --workspace caravans run deploy",
+    "build": "npm run parking:build && npm run caravans:build"
+  },
+  "devDependencies": {
+    "convex": "^1.32.0",
+    "typescript": "^6.0.2"
+  },
+  "packageManager": "npm@11.17.0"
+}
