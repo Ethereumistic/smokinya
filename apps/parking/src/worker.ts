@@ -3,6 +3,7 @@ import { DurableObject } from 'cloudflare:workers'
 
 type Env = {
   VIDEO_SIGNAL_ROOM: DurableObjectNamespace<VideoSignalRoom>
+  CCTV_GATEWAY_URL?: string
 }
 
 type SignalRole = 'operator' | 'paystation'
@@ -26,6 +27,32 @@ function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: { 'content-type': 'application/json' },
+  })
+}
+
+async function proxyCctvWebRtc(request: Request, env: Env, requestUrl: URL) {
+  if (request.method !== 'POST') return json({ error: 'Expected POST' }, 405)
+
+  const src = requestUrl.searchParams.get('src')
+  const gatewayUrl = env.CCTV_GATEWAY_URL
+  if (!src) return json({ error: 'Missing stream src' }, 400)
+  if (!gatewayUrl) return json({ error: 'CCTV_GATEWAY_URL is required.' }, 500)
+
+  const target = new URL('/api/webrtc', gatewayUrl)
+  target.searchParams.set('src', src)
+
+  const response = await fetch(target, {
+    method: 'POST',
+    headers: { 'content-type': 'application/sdp' },
+    body: await request.text(),
+  })
+
+  return new Response(response.body, {
+    status: response.status,
+    headers: {
+      'cache-control': 'no-store',
+      'content-type': response.headers.get('content-type') || 'application/sdp',
+    },
   })
 }
 
@@ -145,6 +172,10 @@ export default {
       const roomId = url.searchParams.get('room') || 'parking-paystation'
       const stub = env.VIDEO_SIGNAL_ROOM.getByName(roomId)
       return stub.fetch(request)
+    }
+
+    if (url.pathname === '/api/cctv/webrtc') {
+      return proxyCctvWebRtc(request, env, url)
     }
 
     return app.fetch(request)
