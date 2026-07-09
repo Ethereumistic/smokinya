@@ -1,0 +1,61 @@
+api:
+  listen: "127.0.0.1:1984"
+
+rtsp:
+  listen: "127.0.0.1:8554"
+
+webrtc:
+  listen: ":8555"
+  candidates:
+    - "127.0.0.1:8555"
+    - "stun:8555"
+
+streams:
+  smokinya_ch1_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=1&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=1&subtype=0#video=h264#audio=opus"
+  smokinya_ch1_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=1&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=1&subtype=1#video=h264#audio=opus"
+  smokinya_ch2_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=2&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=2&subtype=0#video=h264#audio=opus"
+  smokinya_ch2_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=2&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=2&subtype=1#video=h264#audio=opus"
+  smokinya_ch3_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=3&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=3&subtype=0#video=h264#audio=opus"
+  smokinya_ch3_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=3&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=3&subtype=1#video=h264#audio=opus"
+  smokinya_ch4_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=4&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=4&subtype=0#video=h264#audio=opus"
+  smokinya_ch4_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=4&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=4&subtype=1#video=h264#audio=opus"
+  smokinya_ch5_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=5&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=5&subtype=0#video=h264#audio=opus"
+  smokinya_ch5_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=5&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=5&subtype=1#video=h264#audio=opus"
+  smokinya_ch6_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=6&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=6&subtype=0#video=h264#audio=opus"
+  smokinya_ch6_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=6&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=6&subtype=1#video=h264#audio=opus"
+  smokinya_ch7_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=7&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=7&subtype=0#video=h264#audio=opus"
+  smokinya_ch7_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=7&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=7&subtype=1#video=h264#audio=opus"
+  smokinya_ch8_main:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=8&subtype=0"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=8&subtype=0#video=h264#audio=opus"
+  smokinya_ch8_sub:
+    - "rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=8&subtype=1"
+    - "ffmpeg:rtsp://USERNAME:PASSWORD@CAMERA_HOST:554/cam/realmonitor?channel=8&subtype=1#video=h264#audio=opus"

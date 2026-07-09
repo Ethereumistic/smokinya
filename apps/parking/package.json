@@ -12,7 +12,10 @@
     "preview": "npm run build && vite preview",
     "test": "vitest run",
     "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "cctv": "docker compose -f docker-compose.cctv.yml up -d",
+    "cctv:local": "powershell -ExecutionPolicy Bypass -File scripts/start-cctv-gateway.ps1",
+    "cctv:stop": "docker compose -f docker-compose.cctv.yml down"
   },
   "dependencies": {
     "@auth/core": "^0.41.2",

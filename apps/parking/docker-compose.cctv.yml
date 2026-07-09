@@ -1,0 +1,8 @@
+services:
+  cctv-gateway:
+    image: alexxit/go2rtc:latest
+    container_name: smokinya-cctv-gateway
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./cctv/go2rtc.local.yaml:/config/go2rtc.yaml:ro

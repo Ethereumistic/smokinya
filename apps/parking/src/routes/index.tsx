@@ -173,7 +173,83 @@ function RegularRows({ result, currency }: any) { return <div className="mt-5 ma
 function SubRows({ result, currency }: any) { return <div className="mt-5 space-y-2">{result.rows.map((r: any) => <div key={r.label} className="flex items-center justify-between rounded-xl bg-white/[.06] p-3"><div><div>{r.label}</div><div className="text-xs text-white/45">{r.days} дни × {currency}{r.rate}/ден</div></div><strong>{currency}{r.amount}</strong></div>)}</div> }
 
 function PricingReference({ config }: { config: ParkingConfig }) {
-  return <section className="mt-5 rounded-[1.5rem] border border-white/10 bg-white/[.04] p-4 sm:p-5"><h2 className="mb-3 text-sm font-black uppercase tracking-wider text-white/60">Ценова справка</h2><div className="rounded-xl border border-white/10"><Table><TableHeader><TableRow className="border-white/10 hover:bg-transparent"><TableHead>Сезон</TableHead><TableHead>Дати</TableHead><TableHead>Ден</TableHead><TableHead>Нощ</TableHead><TableHead>Абонамент</TableHead></TableRow></TableHeader><TableBody>{config.seasons.map((s) => <TableRow key={s.id} className="border-white/10 hover:bg-white/[.04]"><TableCell className="font-semibold">{s.labelBg}</TableCell><TableCell>{s.start} – {s.end}</TableCell><TableCell>{config.currency}{config.regular.rates[s.type].day}</TableCell><TableCell>{config.currency}{config.regular.rates[s.type].night}</TableCell><TableCell className="min-w-[280px] text-white/70">{config.subscription.tiers.map((t) => `${t.labelBg}: ${config.currency}${t.rates[s.type]}`).join(' · ')}</TableCell></TableRow>)}</TableBody></Table></div></section>
+  const regularOverrides = config.pricingOverrides?.regular
+  const weekdayRules = (regularOverrides?.weekdayRules ?? []).filter((rule) => rule.enabled)
+  const dateRules = (regularOverrides?.dateRules ?? []).filter((rule) => rule.enabled)
+  const hasOverrides = weekdayRules.length > 0 || dateRules.length > 0
+
+  return (
+    <section className="mt-5 rounded-[1.5rem] border border-white/10 bg-white/[.04] p-4 sm:p-5">
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-sm font-black uppercase tracking-wider text-white/60">Ценова справка</h2>
+          <p className="mt-1 text-xs text-white/45">Базови сезонни цени плюс активни изключения за конкретни дни.</p>
+        </div>
+        {hasOverrides && <div className="rounded-full bg-blue-500/15 px-3 py-1 text-xs font-bold text-blue-100">{weekdayRules.length + dateRules.length} активни изключения</div>}
+      </div>
+
+      <div className="rounded-xl border border-white/10">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-white/10 hover:bg-transparent">
+              <TableHead>Тип</TableHead>
+              <TableHead>Период</TableHead>
+              <TableHead>Ден</TableHead>
+              <TableHead>Нощ</TableHead>
+              <TableHead>Абонамент</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {config.seasons.map((s) => (
+              <TableRow key={s.id} className="border-white/10 hover:bg-white/[.04]">
+                <TableCell className="font-semibold">{s.labelBg}</TableCell>
+                <TableCell>{s.start} – {s.end}</TableCell>
+                <TableCell>{config.currency}{config.regular.rates[s.type].day}</TableCell>
+                <TableCell>{config.currency}{config.regular.rates[s.type].night}</TableCell>
+                <TableCell className="min-w-[280px] text-white/70">{config.subscription.tiers.map((t) => `${t.labelBg}: ${config.currency}${t.rates[s.type]}`).join(' · ')}</TableCell>
+              </TableRow>
+            ))}
+            {weekdayRules.map((rule) => (
+              <TableRow key={rule.id} className="border-blue-300/10 bg-blue-400/[.04] hover:bg-blue-400/[.08]">
+                <TableCell className="font-semibold text-blue-100">{rule.labelBg}</TableCell>
+                <TableCell className="text-white/70">
+                  {formatWeekdays(rule.weekdays)}
+                  {rule.seasonTypes?.length ? ` · ${formatSeasonTypes(rule.seasonTypes)}` : ' · всички сезони'}
+                </TableCell>
+                <TableCell>{rule.periods.includes('day') ? `${config.currency}${rule.rate}` : '—'}</TableCell>
+                <TableCell>{rule.periods.includes('night') ? `${config.currency}${rule.rate}` : '—'}</TableCell>
+                <TableCell className="text-white/45">Не променя абонамент</TableCell>
+              </TableRow>
+            ))}
+            {dateRules.map((rule) => (
+              <TableRow key={rule.id} className="border-emerald-300/10 bg-emerald-400/[.04] hover:bg-emerald-400/[.08]">
+                <TableCell className="font-semibold text-emerald-100">{rule.labelBg}</TableCell>
+                <TableCell className="max-w-[320px] text-white/70">{formatDates(rule.dates)}</TableCell>
+                <TableCell>{rule.periods.includes('day') ? `${config.currency}${rule.rate}` : '—'}</TableCell>
+                <TableCell>{rule.periods.includes('night') ? `${config.currency}${rule.rate}` : '—'}</TableCell>
+                <TableCell className="text-white/45">Не променя абонамент</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      {hasOverrides && <p className="mt-3 text-xs text-white/45">Забележка: цените за конкретна дата имат предимство пред седмичните изключения.</p>}
+    </section>
+  )
+}
+
+function formatWeekdays(days: number[]) {
+  const labels: Record<number, string> = { 0: 'Неделя', 1: 'Понеделник', 2: 'Вторник', 3: 'Сряда', 4: 'Четвъртък', 5: 'Петък', 6: 'Събота' }
+  return days.map((day) => labels[day] ?? String(day)).join(', ')
+}
+
+function formatSeasonTypes(types: string[]) {
+  return types.map((type) => type === 'high' ? 'висок сезон' : 'нисък сезон').join(', ')
+}
+
+function formatDates(dates: string[]) {
+  if (dates.length <= 4) return dates.join(', ')
+  return `${dates.slice(0, 4).join(', ')} + още ${dates.length - 4}`
 }
 
 function LocationCard() {

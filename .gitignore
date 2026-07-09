@@ -6,3 +6,5 @@ dist
 .env.local
 .env.*.local
 npm-debug.log*
+apps/parking/cctv/go2rtc.local.yaml
+apps/parking/.tools/
