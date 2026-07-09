@@ -20,9 +20,18 @@ type SignalMessage = {
 
 const visibleChannels = [1, 4, 2, 3, 5]
 const roomId = 'parking-paystation'
+const gatewayBase = (import.meta.env.VITE_CCTV_GATEWAY_URL || 'https://cctv.echoray.io').replace(/\/$/, '')
 
 function streamName(channel: number, quality: StreamQuality) {
   return `smokinya_ch${channel}_${quality}`
+}
+
+function playerUrl(channel: number, quality: StreamQuality, reloadKey: number) {
+  const url = new URL(`${gatewayBase}/webrtc.html`)
+  url.searchParams.set('src', streamName(channel, quality))
+  url.searchParams.set('media', 'video')
+  url.searchParams.set('t', String(reloadKey))
+  return url.toString()
 }
 
 function CctvAdmin() {
@@ -101,10 +110,13 @@ function CctvAdmin() {
             <X className="size-5" />
           </button>
           <div className="h-full overflow-hidden rounded-xl bg-black" onDoubleClick={() => setFocusedChannel(null)}>
-            <Go2RtcVideo
-              stream={streamName(focusedChannel, quality)}
-              reloadKey={reloadKey}
-              className="h-full w-full bg-black object-contain"
+            <iframe
+              key={`focused-${focusedChannel}-${quality}-${reloadKey}`}
+              title={`Focused live CCTV camera ${focusedChannel}`}
+              src={playerUrl(focusedChannel, quality, reloadKey)}
+              className="h-full w-full border-0"
+              allow="autoplay; fullscreen; picture-in-picture"
+              referrerPolicy="no-referrer"
             />
           </div>
         </div>
@@ -134,80 +146,17 @@ function CameraTile({
       }}
       aria-label={`Camera ${channel}. Double-click to enlarge.`}
     >
-      <Go2RtcVideo
-        stream={streamName(channel, quality)}
-        reloadKey={reloadKey}
-        className="h-full w-full bg-black object-cover"
+      <iframe
+        title={`Live CCTV camera ${channel}`}
+        src={playerUrl(channel, quality, reloadKey)}
+        className="h-full w-full border-0"
+        allow="autoplay; fullscreen; picture-in-picture"
+        referrerPolicy="no-referrer"
       />
       <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/55 px-2 py-1 text-xs font-bold text-white opacity-0 transition group-hover:opacity-100">
         Camera {channel}
       </span>
     </button>
-  )
-}
-
-function Go2RtcVideo({ stream, reloadKey, className }: { stream: string; reloadKey: number; className: string }) {
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    const pc = new RTCPeerConnection()
-
-    async function connect() {
-      try {
-        setError('')
-        pc.addTransceiver('video', { direction: 'recvonly' })
-        pc.ontrack = (event) => {
-          if (!videoRef.current || cancelled) return
-          videoRef.current.srcObject = event.streams[0]
-          void videoRef.current.play().catch(() => undefined)
-        }
-
-        const offer = await pc.createOffer()
-        await pc.setLocalDescription(offer)
-        await new Promise<void>((resolve) => {
-          if (pc.iceGatheringState === 'complete') {
-            resolve()
-            return
-          }
-          pc.onicegatheringstatechange = () => {
-            if (pc.iceGatheringState === 'complete') resolve()
-          }
-        })
-
-        const response = await fetch(`/api/cctv/webrtc?src=${encodeURIComponent(stream)}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/sdp' },
-          body: pc.localDescription?.sdp ?? offer.sdp,
-        })
-
-        if (!response.ok) throw new Error(`Stream ${stream} failed: ${response.status}`)
-        const answer = await response.text()
-        await pc.setRemoteDescription({ type: 'answer', sdp: answer })
-      } catch (err: any) {
-        if (!cancelled) setError(err.message ?? 'Stream failed')
-      }
-    }
-
-    void connect()
-
-    return () => {
-      cancelled = true
-      pc.close()
-      if (videoRef.current) videoRef.current.srcObject = null
-    }
-  }, [stream, reloadKey])
-
-  return (
-    <div className="relative h-full w-full">
-      <video ref={videoRef} autoPlay playsInline muted className={className} />
-      {error && (
-        <div className="absolute inset-0 grid place-items-center bg-black px-4 text-center text-xs font-semibold text-red-100">
-          {error}
-        </div>
-      )}
-    </div>
   )
 }
 
