@@ -1,5 +1,34 @@
 export type SeasonType = 'low' | 'high'
 export type PeriodType = 'day' | 'night'
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+export type PricingOverrideRule = {
+  id: string
+  labelBg: string
+  enabled: boolean
+  periods: PeriodType[]
+  rate: number
+}
+
+export type WeekdayPricingRule = PricingOverrideRule & {
+  seasonTypes?: SeasonType[]
+  weekdays: Weekday[]
+}
+
+export type DatePricingRule = PricingOverrideRule & {
+  dates: string[]
+}
+
+export type PricingOverrides = {
+  regular?: {
+    weekdayRules?: WeekdayPricingRule[]
+    dateRules?: DatePricingRule[]
+  }
+  subscription?: {
+    weekdayRules?: WeekdayPricingRule[]
+    dateRules?: DatePricingRule[]
+  }
+}
 
 export type ParkingConfig = {
   siteName: string
@@ -17,6 +46,7 @@ export type ParkingConfig = {
   subscription: {
     tiers: Array<{ minNights: number; maxNights: number | null; rates: Record<SeasonType, number>; labelBg: string }>
   }
+  pricingOverrides?: PricingOverrides
   seasons: Array<{ id: string; type: SeasonType; labelBg: string; start: string; end: string }>
 }
 

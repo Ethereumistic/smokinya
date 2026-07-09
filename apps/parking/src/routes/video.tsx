@@ -7,9 +7,9 @@ import { api } from '../../../../convex/_generated/api'
 export const Route = createFileRoute('/video')({ component: Video })
 
 type Role = 'paystation' | 'operator'
-type SignalType = 'offer' | 'answer' | 'candidate' | 'presence' | 'bye'
+type SignalType = 'offer' | 'answer' | 'candidate' | 'presence' | 'bye' | 'ping'
 type SignalMessage = {
-  type: SignalType | 'hello' | 'error'
+  type: SignalType | 'hello' | 'error' | 'pong'
   from?: string
   role?: Role
   peers?: Partial<Record<Role, boolean>>
@@ -73,6 +73,9 @@ function VideoRoom({ email }: { email: string }) {
   const currentCallId = useRef<string | null>(null)
   const startedAt = useRef(0)
   const autostartAttempted = useRef(false)
+  const heartbeatTimer = useRef<number | null>(null)
+  const reconnectTimer = useRef<number | null>(null)
+  const reconnectingSignaling = useRef(false)
 
   const send = (type: SignalType, payload: any = {}) => {
     const socket = signalSocket.current
@@ -80,7 +83,19 @@ function VideoRoom({ email }: { email: string }) {
     socket.send(JSON.stringify({ type, payload: { ...payload, role, at: Date.now() } }))
   }
 
+  function clearHeartbeat() {
+    if (heartbeatTimer.current) window.clearInterval(heartbeatTimer.current)
+    heartbeatTimer.current = null
+  }
+
+  function clearReconnectTimer() {
+    if (reconnectTimer.current) window.clearTimeout(reconnectTimer.current)
+    reconnectTimer.current = null
+  }
+
   function closeSignaling() {
+    clearHeartbeat()
+    clearReconnectTimer()
     signalSocket.current?.close()
     signalSocket.current = null
     if (role !== 'paystation') setPaystationOnline(false)
@@ -139,8 +154,34 @@ function VideoRoom({ email }: { email: string }) {
     send('offer', { type: offer.type, sdp: offer.sdp, callId: currentCallId.current })
   }
 
+  function scheduleSignalingReconnect() {
+    if (!startedAt.current || reconnectTimer.current) return
+    reconnectTimer.current = window.setTimeout(() => {
+      reconnectTimer.current = null
+      void reconnectSignaling().catch((err) => setStatus(`Signaling reconnect failed: ${err.message}`))
+    }, 2_000)
+  }
+
+  async function reconnectSignaling() {
+    if (!startedAt.current || reconnectingSignaling.current) return
+    reconnectingSignaling.current = true
+    try {
+      setStatus('Reconnecting signaling...')
+      await connectSignaling()
+      if (role === 'paystation') {
+        setPaystationOnline(true)
+        send('presence', { ready: true })
+        setStatus('Paystation online - waiting for operator')
+      } else if (pc.current?.connectionState !== 'connected') {
+        setStatus('Signaling restored - retrying paystation connection...')
+      }
+    } finally {
+      reconnectingSignaling.current = false
+    }
+  }
+
   function handleSignalMessage(msg: SignalMessage) {
-    if (msg.type === 'hello' || msg.type === 'presence') {
+    if (msg.type === 'hello' || msg.type === 'presence' || msg.type === 'pong') {
       if (typeof msg.peers?.paystation === 'boolean') setPaystationOnline(msg.peers.paystation)
       return
     }
@@ -195,14 +236,21 @@ function VideoRoom({ email }: { email: string }) {
     signalSocket.current = socket
     await new Promise<void>((resolve, reject) => {
       socket.onopen = () => {
+        clearReconnectTimer()
+        clearHeartbeat()
+        heartbeatTimer.current = window.setInterval(() => send('ping'), 10_000)
         setStatus(role === 'paystation' ? 'Paystation signaling online' : 'Operator signaling online')
         resolve()
       }
       socket.onerror = () => reject(new Error('Could not connect to video signaling service'))
       socket.onclose = () => {
         if (signalSocket.current === socket) {
+          clearHeartbeat()
           signalSocket.current = null
-          if (startedAt.current) setStatus('Signaling disconnected - reconnect may be required')
+          if (startedAt.current) {
+            setStatus('Signaling disconnected - reconnecting...')
+            scheduleSignalingReconnect()
+          }
           if (role !== 'paystation') setPaystationOnline(false)
         }
       }
@@ -245,7 +293,13 @@ function VideoRoom({ email }: { email: string }) {
 
   useEffect(() => {
     if (!started || role !== 'paystation') return
-    const id = window.setInterval(() => send('presence', { ready: true }), 15_000)
+    const id = window.setInterval(() => {
+      if (signalSocket.current?.readyState === WebSocket.OPEN) {
+        send('presence', { ready: true })
+      } else {
+        scheduleSignalingReconnect()
+      }
+    }, 15_000)
     return () => window.clearInterval(id)
   }, [started, role, peerId])
 

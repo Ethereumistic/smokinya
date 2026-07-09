@@ -13,6 +13,9 @@ import { Route as VideoRouteImport } from './routes/video'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminPricingRouteImport } from './routes/admin.pricing'
+import { Route as AdminCctvRouteImport } from './routes/admin.cctv'
 
 const VideoRoute = VideoRouteImport.update({
   id: '/video',
@@ -34,38 +37,76 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPricingRoute = AdminPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCctvRoute = AdminCctvRouteImport.update({
+  id: '/cctv',
+  path: '/cctv',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/video': typeof VideoRoute
+  '/admin/cctv': typeof AdminCctvRoute
+  '/admin/pricing': typeof AdminPricingRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
   '/video': typeof VideoRoute
+  '/admin/cctv': typeof AdminCctvRoute
+  '/admin/pricing': typeof AdminPricingRoute
+  '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/video': typeof VideoRoute
+  '/admin/cctv': typeof AdminCctvRoute
+  '/admin/pricing': typeof AdminPricingRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/admin' | '/video'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/admin'
+    | '/video'
+    | '/admin/cctv'
+    | '/admin/pricing'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/admin' | '/video'
-  id: '__root__' | '/' | '/about' | '/admin' | '/video'
+  to: '/' | '/about' | '/video' | '/admin/cctv' | '/admin/pricing' | '/admin'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/admin'
+    | '/video'
+    | '/admin/cctv'
+    | '/admin/pricing'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   VideoRoute: typeof VideoRoute
 }
 
@@ -99,13 +140,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pricing': {
+      id: '/admin/pricing'
+      path: '/pricing'
+      fullPath: '/admin/pricing'
+      preLoaderRoute: typeof AdminPricingRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cctv': {
+      id: '/admin/cctv'
+      path: '/cctv'
+      fullPath: '/admin/cctv'
+      preLoaderRoute: typeof AdminCctvRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
+
+interface AdminRouteChildren {
+  AdminCctvRoute: typeof AdminCctvRoute
+  AdminPricingRoute: typeof AdminPricingRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminCctvRoute: AdminCctvRoute,
+  AdminPricingRoute: AdminPricingRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   VideoRoute: VideoRoute,
 }
 export const routeTree = rootRouteImport

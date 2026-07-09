@@ -1,4 +1,4 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import Footer from '../components/Footer'
@@ -34,6 +34,10 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const isAdminRoute = useRouterState({
+    select: (state) => state.location.pathname.startsWith('/admin'),
+  })
+
   return (
     <html lang="bg" suppressHydrationWarning>
       <head>
@@ -41,9 +45,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased [overflow-wrap:anywhere]">
         <ConvexProvider>
-          <Header />
+          {!isAdminRoute && <Header />}
           {children}
-          <Footer />
+          {!isAdminRoute && <Footer />}
           <TanStackDevtools
             config={{
               position: 'bottom-right',

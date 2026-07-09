@@ -8,7 +8,7 @@ type Env = {
 type SignalRole = 'operator' | 'paystation'
 
 type SignalMessage = {
-  type: 'hello' | 'offer' | 'answer' | 'candidate' | 'presence' | 'bye'
+  type: 'hello' | 'offer' | 'answer' | 'candidate' | 'presence' | 'bye' | 'ping' | 'pong'
   from?: string
   to?: SignalRole
   role?: SignalRole
@@ -16,6 +16,7 @@ type SignalMessage = {
 }
 
 const roles = new Set<SignalRole>(['operator', 'paystation'])
+const PRESENCE_TTL_MS = 35_000
 
 function isRole(value: string | null): value is SignalRole {
   return value === 'operator' || value === 'paystation'
@@ -46,7 +47,7 @@ export class VideoSignalRoom extends DurableObject<Env> {
     const [client, server] = Object.values(pair)
     this.ctx.acceptWebSocket(server, [role, peerId])
 
-    server.serializeAttachment({ role, peerId })
+    server.serializeAttachment({ role, peerId, lastSeen: Date.now() })
     server.send(JSON.stringify({
       type: 'hello',
       role,
@@ -60,7 +61,7 @@ export class VideoSignalRoom extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, message: ArrayBuffer | string) {
-    const attachment = ws.deserializeAttachment() as { role?: SignalRole; peerId?: string } | undefined
+    const attachment = ws.deserializeAttachment() as { role?: SignalRole; peerId?: string; lastSeen?: number } | undefined
     const role = attachment?.role
     const peerId = attachment?.peerId
 
@@ -71,6 +72,13 @@ export class VideoSignalRoom extends DurableObject<Env> {
       parsed = JSON.parse(message) as SignalMessage
     } catch {
       ws.send(JSON.stringify({ type: 'error', message: 'Invalid JSON' }))
+      return
+    }
+
+    ws.serializeAttachment({ role, peerId, lastSeen: Date.now() })
+
+    if (parsed.type === 'ping') {
+      ws.send(JSON.stringify({ type: 'pong', peers: this.connectedRoles(), at: Date.now() }))
       return
     }
 
@@ -105,9 +113,14 @@ export class VideoSignalRoom extends DurableObject<Env> {
   }
 
   private connectedRoles() {
+    const fresh = (role: SignalRole) => this.ctx.getWebSockets(role).some((ws) => {
+      const attachment = ws.deserializeAttachment() as { lastSeen?: number } | undefined
+      return Date.now() - (attachment?.lastSeen ?? 0) <= PRESENCE_TTL_MS
+    })
+
     return {
-      operator: this.ctx.getWebSockets('operator').length > 0,
-      paystation: this.ctx.getWebSockets('paystation').length > 0,
+      operator: fresh('operator'),
+      paystation: fresh('paystation'),
     }
   }
 
