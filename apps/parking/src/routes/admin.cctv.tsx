@@ -1,5 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { Mic, MicOff, RotateCw, X } from 'lucide-react'
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Mic, MicOff, RotateCw, Unplug, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Button } from '../components/ui/button'
 
@@ -19,6 +22,7 @@ type SignalMessage = {
 }
 
 const visibleChannels = [1, 4, 2, 3, 5]
+const initialTileOrder = [...visibleChannels.map((channel) => `camera-${channel}`), 'intercom']
 const roomId = 'parking-paystation'
 const gatewayBase = (import.meta.env.VITE_CCTV_GATEWAY_URL || 'https://cctv.echoray.io').replace(/\/$/, '')
 
@@ -38,6 +42,16 @@ function CctvAdmin() {
   const [quality, setQuality] = useState<StreamQuality>('sub')
   const [reloadKey, setReloadKey] = useState(Date.now())
   const [focusedChannel, setFocusedChannel] = useState<number | null>(null)
+  const [tileOrder, setTileOrder] = useState(initialTileOrder)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return
+    setTileOrder((tiles) => arrayMove(tiles, tiles.indexOf(String(active.id)), tiles.indexOf(String(over.id))))
+  }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -80,18 +94,26 @@ function CctvAdmin() {
           </Button>
         </div>
 
-        <div className="grid gap-2 bg-black p-2 lg:grid-cols-2">
-          {visibleChannels.map((channel) => (
-            <CameraTile
-              key={`${channel}-${quality}-${reloadKey}`}
-              channel={channel}
-              quality={quality}
-              reloadKey={reloadKey}
-              onFocus={() => setFocusedChannel(channel)}
-            />
-          ))}
-          <OperatorIntercomTile />
-        </div>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={tileOrder} strategy={rectSortingStrategy}>
+            <div className="grid gap-2 bg-black p-2 lg:grid-cols-2">
+              {tileOrder.map((tileId) => (
+                <SortableCctvTile key={tileId} id={tileId}>
+                  {tileId === 'intercom' ? (
+                    <OperatorIntercomTile />
+                  ) : (
+                    <CameraTile
+                      channel={Number(tileId.replace('camera-', ''))}
+                      quality={quality}
+                      reloadKey={reloadKey}
+                      onFocus={() => setFocusedChannel(Number(tileId.replace('camera-', '')))}
+                    />
+                  )}
+                </SortableCctvTile>
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       </section>
 
       {focusedChannel && (
@@ -125,6 +147,22 @@ function CctvAdmin() {
   )
 }
 
+function SortableCctvTile({ id, children }: { id: string; children: React.ReactNode }) {
+  const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({ id })
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`relative w-full cursor-grab touch-none active:cursor-grabbing ${isDragging ? 'z-10 opacity-50' : ''}`}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+    >
+      {children}
+    </div>
+  )
+}
+
 function CameraTile({
   channel,
   quality,
@@ -139,7 +177,7 @@ function CameraTile({
   return (
     <button
       type="button"
-      className="group relative block aspect-video overflow-hidden bg-black outline-none ring-1 ring-white/10 transition hover:ring-emerald-300/50 focus-visible:ring-2 focus-visible:ring-emerald-300"
+      className="group relative block w-full aspect-video overflow-hidden bg-black outline-none ring-1 ring-white/10 transition hover:ring-emerald-300/50 focus-visible:ring-2 focus-visible:ring-emerald-300"
       onDoubleClick={onFocus}
       onClick={(event) => {
         if (event.detail === 2) onFocus()
@@ -149,7 +187,7 @@ function CameraTile({
       <iframe
         title={`Live CCTV camera ${channel}`}
         src={playerUrl(channel, quality, reloadKey)}
-        className="h-full w-[calc(100%+18px)] max-w-none border-0"
+        className="pointer-events-none h-full w-[calc(100%+18px)] max-w-none border-0"
         allow="autoplay; fullscreen; picture-in-picture"
         referrerPolicy="no-referrer"
       />
@@ -258,15 +296,33 @@ function OperatorIntercomTile() {
     setMicMuted(next)
   }
 
-  useEffect(() => () => {
+  function disconnect() {
     send('bye', { callId: currentCallId.current })
+    signalSocket.current?.close()
+    signalSocket.current = null
+    pc.current?.close()
+    pc.current = null
+    localStream.current?.getTracks().forEach((track) => track.stop())
+    localStream.current = null
+    currentCallId.current = null
+    pendingCandidates.current = []
+    if (remoteVideo.current) {
+      remoteVideo.current.pause()
+      remoteVideo.current.srcObject = null
+    }
+    setMicMuted(true)
+    setStarted(false)
+    setStatus('Intercom disconnected')
+  }
+
+  useEffect(() => () => {
     signalSocket.current?.close()
     pc.current?.close()
     localStream.current?.getTracks().forEach((track) => track.stop())
   }, [])
 
   return (
-    <article className="relative aspect-video overflow-hidden bg-black ring-1 ring-white/10">
+    <article className="relative w-full aspect-video overflow-hidden bg-black ring-1 ring-white/10">
       <video ref={remoteVideo} autoPlay playsInline className="h-full w-full bg-black object-cover" />
       {!started && (
         <div className="absolute inset-0 grid place-items-center bg-zinc-950">
@@ -278,10 +334,16 @@ function OperatorIntercomTile() {
       <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
         <span className="rounded bg-black/60 px-2 py-1 text-xs font-semibold text-white">{status}</span>
         {started && (
-          <Button size="sm" variant={micMuted ? 'outline' : 'default'} onClick={toggleMic}>
-            {micMuted ? <MicOff className="mr-2 size-4" /> : <Mic className="mr-2 size-4" />}
-            {micMuted ? 'Unmute' : 'Mute'}
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant={micMuted ? 'outline' : 'default'} onClick={toggleMic}>
+              {micMuted ? <MicOff className="mr-2 size-4" /> : <Mic className="mr-2 size-4" />}
+              {micMuted ? 'Unmute' : 'Mute'}
+            </Button>
+            <Button size="sm" variant="destructive" onClick={disconnect}>
+              <Unplug className="size-4" />
+              Disconnect
+            </Button>
+          </div>
         )}
       </div>
     </article>
