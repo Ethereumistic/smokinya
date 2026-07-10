@@ -1,7 +1,7 @@
 import { Link, Outlet, createFileRoute, useRouterState } from '@tanstack/react-router'
 import { Authenticated, Unauthenticated, useQuery } from 'convex/react'
 import { useAuthActions } from '@convex-dev/auth/react'
-import { Camera, FileSliders, Settings } from 'lucide-react'
+import { CalendarRange, Camera, FileSliders, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../../../convex/_generated/api'
 import { AppSidebar } from '../components/app-sidebar'
@@ -147,6 +147,11 @@ function AdminDashboard() {
           <h2 className="text-xl font-bold">CCTV</h2>
           <p className="mt-2 text-sm leading-6 text-white/55">A dedicated workspace for camera and monitoring tools.</p>
         </Link>
+        <Link to="/admin/vip" className="rounded-2xl border border-white/10 bg-white/[.05] p-5 transition hover:border-[var(--primary)] hover:bg-white/[.08]">
+          <CalendarRange className="mb-4 size-6 text-[var(--primary)]" />
+          <h2 className="text-xl font-bold">VIP calendar</h2>
+          <p className="mt-2 text-sm leading-6 text-white/55">See VIP arrivals, departures, overlaps, and protected-space needs at a glance.</p>
+        </Link>
       </div>
     </div>
   )
@@ -157,5 +162,6 @@ export { AdminDashboard }
 function getAdminPageTitle(pathname: string) {
   if (pathname.startsWith('/admin/pricing')) return 'Pricing'
   if (pathname.startsWith('/admin/cctv')) return 'CCTV'
+  if (pathname.startsWith('/admin/vip')) return 'VIP calendar'
   return 'Dashboard'
 }

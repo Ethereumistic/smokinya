@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as caravans from "../caravans.js";
 import type * as http from "../http.js";
 import type * as parking from "../parking.js";
+import type * as vips from "../vips.js";
 
 import type {
   ApiFromModules,
@@ -24,6 +25,7 @@ declare const fullApi: ApiFromModules<{
   caravans: typeof caravans;
   http: typeof http;
   parking: typeof parking;
+  vips: typeof vips;
 }>;
 
 /**

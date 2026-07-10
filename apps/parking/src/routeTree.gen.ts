@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminVipRouteImport } from './routes/admin.vip'
 import { Route as AdminPricingRouteImport } from './routes/admin.pricing'
 import { Route as AdminCctvRouteImport } from './routes/admin.cctv'
 
@@ -42,6 +43,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminVipRoute = AdminVipRouteImport.update({
+  id: '/vip',
+  path: '/vip',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPricingRoute = AdminPricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/video': typeof VideoRoute
   '/admin/cctv': typeof AdminCctvRoute
   '/admin/pricing': typeof AdminPricingRoute
+  '/admin/vip': typeof AdminVipRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/video': typeof VideoRoute
   '/admin/cctv': typeof AdminCctvRoute
   '/admin/pricing': typeof AdminPricingRoute
+  '/admin/vip': typeof AdminVipRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/video': typeof VideoRoute
   '/admin/cctv': typeof AdminCctvRoute
   '/admin/pricing': typeof AdminPricingRoute
+  '/admin/vip': typeof AdminVipRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -89,9 +98,17 @@ export interface FileRouteTypes {
     | '/video'
     | '/admin/cctv'
     | '/admin/pricing'
+    | '/admin/vip'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/video' | '/admin/cctv' | '/admin/pricing' | '/admin'
+  to:
+    | '/'
+    | '/about'
+    | '/video'
+    | '/admin/cctv'
+    | '/admin/pricing'
+    | '/admin/vip'
+    | '/admin'
   id:
     | '__root__'
     | '/'
@@ -100,6 +117,7 @@ export interface FileRouteTypes {
     | '/video'
     | '/admin/cctv'
     | '/admin/pricing'
+    | '/admin/vip'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -147,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/vip': {
+      id: '/admin/vip'
+      path: '/vip'
+      fullPath: '/admin/vip'
+      preLoaderRoute: typeof AdminVipRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/pricing': {
       id: '/admin/pricing'
       path: '/pricing'
@@ -167,12 +192,14 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminCctvRoute: typeof AdminCctvRoute
   AdminPricingRoute: typeof AdminPricingRoute
+  AdminVipRoute: typeof AdminVipRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCctvRoute: AdminCctvRoute,
   AdminPricingRoute: AdminPricingRoute,
+  AdminVipRoute: AdminVipRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 

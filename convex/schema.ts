@@ -43,4 +43,18 @@ export default defineSchema({
     createdAt: v.number(), updatedAt: v.number(),
   }).index('by_caravan_arrival', ['caravanId', 'arrivalDate']).index('by_caravan_status_arrival', ['caravanId', 'status', 'arrivalDate']).index('by_user_created', ['userId', 'createdAt']).index('by_status_created', ['status', 'createdAt']),
   caravanSettings: defineTable({ key: v.string(), value: v.any(), updatedBy: v.optional(v.id('users')), updatedAt: v.number() }).index('by_key', ['key']),
+  vipReservations: defineTable({
+    plate: v.string(),
+    phone: v.optional(v.string()),
+    name: v.optional(v.string()),
+    arrivalDate: v.string(),
+    departureDate: v.string(),
+    price: v.number(),
+    color: v.string(),
+    emoji: v.string(),
+    paymentStatus: v.optional(v.union(v.literal('paid'), v.literal('unpaid'))),
+    parkingStatus: v.optional(v.union(v.literal('in'), v.literal('out'))),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index('by_arrival', ['arrivalDate']),
 })

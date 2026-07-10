@@ -109,12 +109,12 @@ function CctvAdmin() {
           >
             <X className="size-5" />
           </button>
-          <div className="h-full overflow-hidden rounded-xl bg-black" onDoubleClick={() => setFocusedChannel(null)}>
+          <div className="h-full overflow-hidden bg-black" onDoubleClick={() => setFocusedChannel(null)}>
             <iframe
               key={`focused-${focusedChannel}-${quality}-${reloadKey}`}
               title={`Focused live CCTV camera ${focusedChannel}`}
               src={playerUrl(focusedChannel, quality, reloadKey)}
-              className="h-full w-full border-0"
+              className="h-full w-[calc(100%+18px)] max-w-none border-0"
               allow="autoplay; fullscreen; picture-in-picture"
               referrerPolicy="no-referrer"
             />
@@ -139,7 +139,7 @@ function CameraTile({
   return (
     <button
       type="button"
-      className="group relative block aspect-video overflow-hidden rounded-lg bg-black outline-none ring-1 ring-white/10 transition hover:ring-emerald-300/50 focus-visible:ring-2 focus-visible:ring-emerald-300"
+      className="group relative block aspect-video overflow-hidden bg-black outline-none ring-1 ring-white/10 transition hover:ring-emerald-300/50 focus-visible:ring-2 focus-visible:ring-emerald-300"
       onDoubleClick={onFocus}
       onClick={(event) => {
         if (event.detail === 2) onFocus()
@@ -149,7 +149,7 @@ function CameraTile({
       <iframe
         title={`Live CCTV camera ${channel}`}
         src={playerUrl(channel, quality, reloadKey)}
-        className="h-full w-full border-0"
+        className="h-full w-[calc(100%+18px)] max-w-none border-0"
         allow="autoplay; fullscreen; picture-in-picture"
         referrerPolicy="no-referrer"
       />
@@ -266,7 +266,7 @@ function OperatorIntercomTile() {
   }, [])
 
   return (
-    <article className="relative aspect-video overflow-hidden rounded-lg bg-black ring-1 ring-white/10">
+    <article className="relative aspect-video overflow-hidden bg-black ring-1 ring-white/10">
       <video ref={remoteVideo} autoPlay playsInline className="h-full w-full bg-black object-cover" />
       {!started && (
         <div className="absolute inset-0 grid place-items-center bg-zinc-950">

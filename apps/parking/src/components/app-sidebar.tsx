@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { BarChart3, Building2, Camera, FileSliders, Gauge, Video } from "lucide-react"
+import { BarChart3, Building2, CalendarRange, Camera, FileSliders, Gauge, Video } from "lucide-react"
 
 import { NavMain } from "#/components/nav-main.tsx"
 import { NavProjects } from "#/components/nav-projects.tsx"
@@ -37,6 +37,10 @@ const data = {
           title: "Pricing",
           url: "/admin/pricing",
         },
+        {
+          title: "VIP calendar",
+          url: "/admin/vip",
+        },
       ],
     },
     {
@@ -61,6 +65,11 @@ const data = {
       name: "CCTV",
       url: "/admin/cctv",
       icon: BarChart3,
+    },
+    {
+      name: "VIP calendar",
+      url: "/admin/vip",
+      icon: CalendarRange,
     },
     {
       name: "Video intercom",

@@ -25,7 +25,18 @@
 	"migrations": [
 		{
 			"tag": "v1",
-			"new_sqlite_classes": ["VideoSignalRoom"]
+			"new_sqlite_classes": [
+				"VideoSignalRoom"
+			]
+		}
+	],
+	"routes": [
+		{
+			"pattern": "parking.echoray.io",
+			"zone_name": "echoray.io",
+			"custom_domain": true,
+			"enabled": true,
+			"previews_enabled": false
 		}
 	]
 	/**
